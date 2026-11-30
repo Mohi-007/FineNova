@@ -72,7 +72,7 @@ const LocationMarker: React.FC<{
 };
 
 export const MapLocationPicker: React.FC<MapLocationPickerProps> = ({
-  initialLat = 12.9716, // Bengaluru Default
+  initialLat = 13.0827, // Chennai Default
   initialLng = 77.5946,
   onLocationSelected,
   height = '280px',
@@ -130,7 +130,7 @@ export const MapLocationPicker: React.FC<MapLocationPickerProps> = ({
   };
 
   const quickCities = [
-    { name: 'Bengaluru', lat: 12.9716, lng: 77.5946 },
+    { name: 'Chennai', lat: 13.0827, lng: 80.2707 },
     { name: 'Mumbai', lat: 19.0760, lng: 72.8777 },
     { name: 'Delhi NCR', lat: 28.6139, lng: 77.2090 },
     { name: 'Hyderabad', lat: 17.3850, lng: 78.4867 },

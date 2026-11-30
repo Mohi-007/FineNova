@@ -40,14 +40,14 @@ export const Checkout: React.FC = () => {
   const defaultAddr = user?.savedAddresses?.[0];
   const [name, setName] = useState(user?.displayName || defaultAddr?.name || '');
   const [email, setEmail] = useState(user?.email || '');
-  const [phone, setPhone] = useState(user?.phone || defaultAddr?.phone || '+91 98765 43210');
-  const [street, setStreet] = useState(defaultAddr?.street || 'Flat 402, Skyline Residency, Outer Ring Road');
-  const [landmark, setLandmark] = useState(defaultAddr?.landmark || 'Opposite Tech Innovation Park');
-  const [city, setCity] = useState(defaultAddr?.city || 'Bengaluru');
-  const [state, setState] = useState(defaultAddr?.state || 'Karnataka');
-  const [pincode, setPincode] = useState(defaultAddr?.pincode || '560103');
-  const [lat, setLat] = useState(defaultAddr?.lat || 12.9279);
-  const [lng, setLng] = useState(defaultAddr?.lng || 77.6271);
+  const [phone, setPhone] = useState(user?.phone || defaultAddr?.phone || '+91 9345984304');
+  const [street, setStreet] = useState(defaultAddr?.street || 'Chennai');
+  const [landmark, setLandmark] = useState(defaultAddr?.landmark || 'Tamil Nadu');
+  const [city, setCity] = useState(defaultAddr?.city || 'Chennai');
+  const [state, setState] = useState(defaultAddr?.state || 'Tamil Nadu');
+  const [pincode, setPincode] = useState(defaultAddr?.pincode || '600118');
+  const [lat, setLat] = useState(defaultAddr?.lat || 13.0827);
+  const [lng, setLng] = useState(defaultAddr?.lng || 80.2707);
 
   // Payment Selection
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');

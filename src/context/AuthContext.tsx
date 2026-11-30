@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UserProfile, UserRole, DealerStatus } from '../types';
 import { StorageAdapter, DEMO_USERS } from '../services/storageAdapter';
+import { auth, isFirebaseConfigured } from '../services/firebase';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -61,6 +63,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, expectedRole?: UserRole): Promise<boolean> => {
     setIsLoading(true);
     try {
+      if (isFirebaseConfigured && auth) {
+        const existing = await StorageAdapter.getUsers();
+        const profile = existing.find(u => u.email.toLowerCase() === email.toLowerCase());
+        if (!profile) return false;
+        if (expectedRole && profile.role !== expectedRole) return false;
+        setUser(profile);
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(profile));
+        return true;
+      }
       const users = await StorageAdapter.getUsers();
       const existing = users.find(u => u.email.toLowerCase() === email.toLowerCase());
       if (existing) {
@@ -95,6 +106,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       case 'admin':
         targetUser = DEMO_USERS[3];
         break;
+    }
+    if (isFirebaseConfigured && auth) {
+      const password = demoRole === 'customer' || demoRole === 'admin'
+        ? (demoRole === 'customer' ? 'Customer@123' : 'Admin@123')
+        : 'Dealer@123';
+      try {
+        await signInWithEmailAndPassword(auth, targetUser.email, password);
+      } catch {
+        await createUserWithEmailAndPassword(auth, targetUser.email, password);
+      }
+      await StorageAdapter.saveUser(targetUser);
     }
     // Check if updated in storage adapter
     const fresh = await StorageAdapter.getUserById(targetUser.id);

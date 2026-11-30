@@ -177,7 +177,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
               <div className="p-3.5 rounded-xl bg-ice-50 dark:bg-navy-800 border border-slate-200 dark:border-navy-700 text-xs">
                 <p className="font-semibold text-charcoal-500 dark:text-white">Bank OTP Simulation</p>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  A mock one-time password has been simulated for <strong className="text-charcoal-500 dark:text-white">{customerPhone || '+91 98765 43210'}</strong>
+                  A mock one-time password has been simulated for <strong className="text-charcoal-500 dark:text-white">{customerPhone || '+91 9345984304'}</strong>
                 </p>
               </div>
 

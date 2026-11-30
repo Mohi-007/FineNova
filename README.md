@@ -22,7 +22,7 @@ Built with **React 18 + TypeScript + Vite**, **Tailwind CSS**, **Firebase Auth &
 - **Payment Gateway**: Razorpay test mode integration (`rzp_test_...`) with test card autofill, simulated 3D-secure OTP verification, and serverless HMAC signature verification.
 - **Order Tracking & Tax Invoices**: Order status timeline (Pending → Processing → Shipped → Delivered), courier consignment AWB tracking, and printable GST tax invoice generator.
 - **Service & Maintenance Booking**: Purifier repair, installation, and AMC booking with issue type selector, date/time slot picker, OpenStreetMap location picker, and technician assignment status.
-- **Referral Rewards Program**: Unique referral link generator (`NOVA-KARTIK-849`), referral earnings counter, and ₹500 discount vouchers.
+- **Referral Rewards Program**: Unique referral link generator (`NOVA-MOHIT-849`), referral earnings counter, and ₹500 discount vouchers.
 
 ### 2. Dealer Wholesale Portal
 - **Role-Based Access Control**: Separate `/dealer/login` and `/dealer/register` flows with GSTIN and business details verification.

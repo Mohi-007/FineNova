@@ -66,7 +66,7 @@ export const Profile: React.FC = () => {
               )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">{user?.email}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">{user?.phone || '+91 98765 43210'}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">{user?.phone || '+91 9345984304'}</p>
           </div>
         </div>
 

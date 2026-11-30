@@ -1,5 +1,7 @@
 import { Product, Order, ServiceBooking, UserProfile, NotificationItem, MarketingPostLog, DealerStatus } from '../types';
 import { SEEDED_PRODUCTS } from '../data/seededProducts';
+import { db, isFirebaseConfigured } from './firebase';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 
 const STORAGE_KEYS = {
   PRODUCTS: 'fine_nova_products',
@@ -15,23 +17,23 @@ export const DEMO_USERS: UserProfile[] = [
   {
     id: 'user-customer-01',
     email: 'customer@finenova.com',
-    displayName: 'Kartik Verma',
+    displayName: 'Mohit',
     role: 'customer',
-    phone: '+91 98765 43210',
-    referralCode: 'NOVA-KARTIK-849',
+    phone: '+91 9345984304',
+    referralCode: 'NOVA-MOHIT-849',
     referralEarnings: 1500,
     savedAddresses: [
       {
         id: 'addr-cust-1',
-        name: 'Kartik Verma',
-        phone: '+91 98765 43210',
-        street: 'Flat 402, Skyline Residency, Outer Ring Road',
-        landmark: 'Opposite Tech Innovation Park',
-        city: 'Bengaluru',
-        state: 'Karnataka',
-        pincode: '560103',
-        lat: 12.9279,
-        lng: 77.6271,
+        name: 'Mohit',
+        phone: '+91 9345984304',
+        street: 'Chennai',
+        landmark: 'Tamil Nadu',
+        city: 'Chennai',
+        state: 'Tamil Nadu',
+        pincode: '600118',
+        lat: 13.0827,
+        lng: 80.2707,
         isDefault: true,
       }
     ],
@@ -110,8 +112,8 @@ const INITIAL_ORDERS: Order[] = [
     orderNumber: 'FN-ORD-2026-8841',
     userId: 'user-customer-01',
     userEmail: 'customer@finenova.com',
-    userName: 'Kartik Verma',
-    userPhone: '+91 98765 43210',
+    userName: 'Mohit',
+    userPhone: '+91 9345984304',
     isDealerOrder: false,
     items: [
       {
@@ -135,14 +137,14 @@ const INITIAL_ORDERS: Order[] = [
     ],
     shippingAddress: {
       id: 'addr-cust-1',
-      name: 'Kartik Verma',
-      phone: '+91 98765 43210',
-      street: 'Flat 402, Skyline Residency, Outer Ring Road',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      pincode: '560103',
-      lat: 12.9279,
-      lng: 77.6271,
+      name: 'Mohit',
+      phone: '+91 9345984304',
+      street: 'Chennai',
+      city: 'Chennai',
+      state: 'Tamil Nadu',
+      pincode: '600118',
+      lat: 13.0827,
+      lng: 80.2707,
     },
     subtotal: 16098,
     discount: 500,
@@ -225,8 +227,8 @@ const INITIAL_SERVICES: ServiceBooking[] = [
     id: 'srv-101',
     bookingNumber: 'FN-SRV-9014',
     userId: 'user-customer-01',
-    customerName: 'Kartik Verma',
-    customerPhone: '+91 98765 43210',
+    customerName: 'Mohit',
+    customerPhone: '+91 9345984304',
     customerEmail: 'customer@finenova.com',
     productModel: 'Fine Nova Ultra RO+UV+UF+Alkaline 12L Purifier',
     serviceType: 'Periodic Maintenance',
@@ -235,14 +237,14 @@ const INITIAL_SERVICES: ServiceBooking[] = [
     description: 'Annual service check and sediment/carbon filter replacement. Water flow has reduced slightly.',
     address: {
       id: 'addr-srv-1',
-      name: 'Kartik Verma',
-      phone: '+91 98765 43210',
-      street: 'Flat 402, Skyline Residency, Outer Ring Road',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      pincode: '560103',
-      lat: 12.9279,
-      lng: 77.6271,
+      name: 'Mohit',
+      phone: '+91 9345984304',
+      street: 'Chennai',
+      city: 'Chennai',
+      state: 'Tamil Nadu',
+      pincode: '600118',
+      lat: 13.0827,
+      lng: 80.2707,
     },
     status: 'Assigned',
     technicianName: 'Ramesh Kumar (Certified Technician #418)',
@@ -371,10 +373,38 @@ function setToStorage<T>(key: string, value: T): void {
   }
 }
 
+async function getFirestoreCollection<T>(name: string): Promise<T[]> {
+  if (!isFirebaseConfigured || !db) return [];
+  const snapshot = await getDocs(collection(db, name));
+  return snapshot.docs.map((item) => item.data() as T);
+}
+
+async function getFirestoreDocument<T>(name: string, id: string): Promise<T | null> {
+  if (!isFirebaseConfigured || !db) return null;
+  const snapshot = await getDoc(doc(db, name, id));
+  return snapshot.exists() ? (snapshot.data() as T) : null;
+}
+
+async function saveFirestoreDocument(name: string, id: string, data: object): Promise<void> {
+  if (!isFirebaseConfigured || !db) return;
+  await setDoc(doc(db, name, id), data, { merge: true });
+}
+
+async function deleteFirestoreDocument(name: string, id: string): Promise<void> {
+  if (!isFirebaseConfigured || !db) return;
+  await deleteDoc(doc(db, name, id));
+}
+
 // Storage Adapter Class
 export class StorageAdapter {
   // PRODUCTS
   static async getProducts(): Promise<Product[]> {
+    if (isFirebaseConfigured) {
+      const live = await getFirestoreCollection<Product>('products');
+      if (live.length > 0) return live;
+      await Promise.all(SEEDED_PRODUCTS.map((product) => saveFirestoreDocument('products', product.id, product)));
+      return SEEDED_PRODUCTS;
+    }
     const stored = getFromStorage<Product[]>(STORAGE_KEYS.PRODUCTS, []);
     if (!stored || stored.length === 0) {
       setToStorage(STORAGE_KEYS.PRODUCTS, SEEDED_PRODUCTS);
@@ -389,6 +419,7 @@ export class StorageAdapter {
   }
 
   static async saveProduct(product: Product): Promise<Product> {
+    await saveFirestoreDocument('products', product.id, product);
     const products = await this.getProducts();
     const index = products.findIndex(p => p.id === product.id);
     if (index >= 0) {
@@ -401,6 +432,7 @@ export class StorageAdapter {
   }
 
   static async deleteProduct(id: string): Promise<boolean> {
+    await deleteFirestoreDocument('products', id);
     const products = await this.getProducts();
     const filtered = products.filter(p => p.id !== id);
     setToStorage(STORAGE_KEYS.PRODUCTS, filtered);
@@ -412,12 +444,19 @@ export class StorageAdapter {
     const product = products.find(p => p.id === id);
     if (!product) return null;
     product.stock = isDelta ? Math.max(0, product.stock + deltaOrExact) : Math.max(0, deltaOrExact);
+    await saveFirestoreDocument('products', product.id, product);
     setToStorage(STORAGE_KEYS.PRODUCTS, products);
     return product;
   }
 
   // ORDERS
   static async getOrders(): Promise<Order[]> {
+    if (isFirebaseConfigured) {
+      const live = await getFirestoreCollection<Order>('orders');
+      if (live.length > 0) return live;
+      await Promise.all(INITIAL_ORDERS.map((order) => saveFirestoreDocument('orders', order.id, order)));
+      return INITIAL_ORDERS;
+    }
     const stored = getFromStorage<Order[]>(STORAGE_KEYS.ORDERS, []);
     if (!stored || stored.length === 0) {
       setToStorage(STORAGE_KEYS.ORDERS, INITIAL_ORDERS);
@@ -440,6 +479,7 @@ export class StorageAdapter {
       updatedAt: new Date().toISOString(),
     };
     orders.unshift(newOrder);
+    await saveFirestoreDocument('orders', newOrder.id, newOrder);
     setToStorage(STORAGE_KEYS.ORDERS, orders);
 
     // Automatically decrement inventory stock
@@ -472,6 +512,7 @@ export class StorageAdapter {
     if (trackingNumber) order.trackingNumber = trackingNumber;
     if (carrier) order.carrier = carrier;
     order.updatedAt = new Date().toISOString();
+    await saveFirestoreDocument('orders', order.id, order);
     setToStorage(STORAGE_KEYS.ORDERS, orders);
 
     // Notify user
@@ -488,6 +529,12 @@ export class StorageAdapter {
 
   // USERS & DEALERS
   static async getUsers(): Promise<UserProfile[]> {
+    if (isFirebaseConfigured) {
+      const live = await getFirestoreCollection<UserProfile>('users');
+      if (live.length > 0) return live;
+      await Promise.all(DEMO_USERS.map((user) => saveFirestoreDocument('users', user.id, user)));
+      return DEMO_USERS;
+    }
     const stored = getFromStorage<UserProfile[]>(STORAGE_KEYS.USERS, []);
     if (!stored || stored.length === 0) {
       setToStorage(STORAGE_KEYS.USERS, DEMO_USERS);
@@ -497,11 +544,16 @@ export class StorageAdapter {
   }
 
   static async getUserById(userId: string): Promise<UserProfile | null> {
+    if (isFirebaseConfigured) {
+      const live = await getFirestoreDocument<UserProfile>('users', userId);
+      if (live) return live;
+    }
     const users = await this.getUsers();
     return users.find(u => u.id === userId) || null;
   }
 
   static async saveUser(user: UserProfile): Promise<UserProfile> {
+    await saveFirestoreDocument('users', user.id, user);
     const users = await this.getUsers();
     const idx = users.findIndex(u => u.id === user.id || u.email.toLowerCase() === user.email.toLowerCase());
     if (idx >= 0) {
@@ -518,6 +570,7 @@ export class StorageAdapter {
     const dealer = users.find(u => u.id === dealerId);
     if (!dealer) return null;
     dealer.dealerStatus = status;
+    await saveFirestoreDocument('users', dealer.id, dealer);
     setToStorage(STORAGE_KEYS.USERS, users);
 
     await this.addNotification(
@@ -535,6 +588,12 @@ export class StorageAdapter {
 
   // SERVICES
   static async getServices(): Promise<ServiceBooking[]> {
+    if (isFirebaseConfigured) {
+      const live = await getFirestoreCollection<ServiceBooking>('services');
+      if (live.length > 0) return live;
+      await Promise.all(INITIAL_SERVICES.map((service) => saveFirestoreDocument('services', service.id, service)));
+      return INITIAL_SERVICES;
+    }
     const stored = getFromStorage<ServiceBooking[]>(STORAGE_KEYS.SERVICES, []);
     if (!stored || stored.length === 0) {
       setToStorage(STORAGE_KEYS.SERVICES, INITIAL_SERVICES);
@@ -561,6 +620,7 @@ export class StorageAdapter {
       updatedAt: new Date().toISOString(),
     };
     services.unshift(newService);
+    await saveFirestoreDocument('services', newService.id, newService);
     setToStorage(STORAGE_KEYS.SERVICES, services);
 
     await this.addNotification(
@@ -589,6 +649,7 @@ export class StorageAdapter {
     if (technicianPhone) service.technicianPhone = technicianPhone;
     if (notes) service.resolutionNotes = notes;
     service.updatedAt = new Date().toISOString();
+    await saveFirestoreDocument('services', service.id, service);
     setToStorage(STORAGE_KEYS.SERVICES, services);
 
     await this.addNotification(
@@ -604,6 +665,12 @@ export class StorageAdapter {
 
   // NOTIFICATIONS
   static async getNotifications(userId: string): Promise<NotificationItem[]> {
+    if (isFirebaseConfigured) {
+      const live = await getFirestoreCollection<NotificationItem>('notifications');
+      if (live.length > 0) return live.filter((item) => item.userId === userId);
+      await Promise.all(INITIAL_NOTIFICATIONS.map((item) => saveFirestoreDocument('notifications', item.id, item)));
+      return INITIAL_NOTIFICATIONS.filter((item) => item.userId === userId);
+    }
     const stored = getFromStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, []);
     if (!stored || stored.length === 0) {
       setToStorage(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
@@ -631,6 +698,7 @@ export class StorageAdapter {
       createdAt: new Date().toISOString(),
     };
     list.unshift(newNotif);
+    await saveFirestoreDocument('notifications', newNotif.id, newNotif);
     setToStorage(STORAGE_KEYS.NOTIFICATIONS, list);
     return newNotif;
   }
@@ -640,6 +708,7 @@ export class StorageAdapter {
     const item = list.find(n => n.id === id);
     if (item) {
       item.read = true;
+      await saveFirestoreDocument('notifications', item.id, item);
       setToStorage(STORAGE_KEYS.NOTIFICATIONS, list);
     }
   }
@@ -649,11 +718,22 @@ export class StorageAdapter {
     list.forEach(n => {
       if (n.userId === userId) n.read = true;
     });
+    await Promise.all(
+      list
+        .filter((item) => item.userId === userId)
+        .map((item) => saveFirestoreDocument('notifications', item.id, item))
+    );
     setToStorage(STORAGE_KEYS.NOTIFICATIONS, list);
   }
 
   // MARKETING LOGS
   static async getMarketingLogs(): Promise<MarketingPostLog[]> {
+    if (isFirebaseConfigured) {
+      const live = await getFirestoreCollection<MarketingPostLog>('marketing_logs');
+      if (live.length > 0) return live;
+      await Promise.all(INITIAL_MARKETING_LOGS.map((item) => saveFirestoreDocument('marketing_logs', item.id, item)));
+      return INITIAL_MARKETING_LOGS;
+    }
     const stored = getFromStorage<MarketingPostLog[]>(STORAGE_KEYS.MARKETING_LOGS, []);
     if (!stored || stored.length === 0) {
       setToStorage(STORAGE_KEYS.MARKETING_LOGS, INITIAL_MARKETING_LOGS);
@@ -669,6 +749,7 @@ export class StorageAdapter {
       id: `mkt-${Date.now()}`,
     };
     list.unshift(newLog);
+    await saveFirestoreDocument('marketing_logs', newLog.id, newLog);
     setToStorage(STORAGE_KEYS.MARKETING_LOGS, list);
     return newLog;
   }

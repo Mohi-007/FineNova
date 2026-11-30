@@ -37,7 +37,7 @@ export const ProductDetail: React.FC = () => {
   const [addedNotice, setAddedNotice] = useState(false);
 
   // Pincode checker state
-  const [pincode, setPincode] = useState('560103');
+  const [pincode, setPincode] = useState('600118');
   const [pincodeStatus, setPincodeStatus] = useState<{
     checked: boolean;
     valid: boolean;

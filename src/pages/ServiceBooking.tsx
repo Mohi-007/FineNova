@@ -27,19 +27,19 @@ export const ServiceBookingPage: React.FC = () => {
   // Form Fields
   const defaultAddr = user?.savedAddresses?.[0];
   const [customerName, setCustomerName] = useState(user?.displayName || '');
-  const [customerPhone, setCustomerPhone] = useState(user?.phone || '+91 98765 43210');
+  const [customerPhone, setCustomerPhone] = useState(user?.phone || '+91 9345984304');
   const [customerEmail, setCustomerEmail] = useState(user?.email || '');
   const [productModel, setProductModel] = useState('Fine Nova Ultra RO+UV+UF+Alkaline 12L Purifier');
   const [serviceType, setServiceType] = useState<ServiceType>('Periodic Maintenance');
   const [preferredDate, setPreferredDate] = useState('2026-12-05');
   const [preferredTimeSlot, setPreferredTimeSlot] = useState('10:00 AM - 01:00 PM');
   const [description, setDescription] = useState('');
-  const [street, setStreet] = useState(defaultAddr?.street || 'Flat 402, Skyline Residency, Outer Ring Road');
-  const [city, setCity] = useState(defaultAddr?.city || 'Bengaluru');
-  const [state, setState] = useState(defaultAddr?.state || 'Karnataka');
-  const [pincode, setPincode] = useState(defaultAddr?.pincode || '560103');
-  const [lat, setLat] = useState(defaultAddr?.lat || 12.9279);
-  const [lng, setLng] = useState(defaultAddr?.lng || 77.6271);
+  const [street, setStreet] = useState(defaultAddr?.street || 'Chennai');
+  const [city, setCity] = useState(defaultAddr?.city || 'Chennai');
+  const [state, setState] = useState(defaultAddr?.state || 'Tamil Nadu');
+  const [pincode, setPincode] = useState(defaultAddr?.pincode || '600118');
+  const [lat, setLat] = useState(defaultAddr?.lat || 13.0827);
+  const [lng, setLng] = useState(defaultAddr?.lng || 80.2707);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');

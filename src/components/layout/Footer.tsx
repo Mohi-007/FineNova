@@ -69,7 +69,7 @@ export const Footer: React.FC = () => {
             <div className="pt-2 text-xs space-y-1.5 text-slate-400">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-water-400 shrink-0" />
-                <span>Fine Nova Tech Center, Outer Ring Road, Bengaluru, Karnataka 560103</span>
+                <span>Fine Nova Tech Center, Chennai, Tamil Nadu 600118</span>
               </div>
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-water-400 shrink-0" />
