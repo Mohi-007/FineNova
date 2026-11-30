@@ -1,0 +1,20 @@
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: finenova_waha
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - WAHA_ZIP_LOGS=true
+      - WAHA_PRINT_QR=true
+      - WAHA_BASE_URL=http://localhost:3000
+      - WHATSAPP_API_KEY=finenova_secret_waha_key_2026
+      - WAHA_DASHBOARD_USERNAME=admin
+      - WAHA_DASHBOARD_PASSWORD=FineNovaWahaPassword@2026
+    volumes:
+      - waha_data:/app/.sessions
+
+volumes:
+  waha_data:
+    driver: local

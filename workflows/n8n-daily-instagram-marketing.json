@@ -1,0 +1,202 @@
+{
+  "name": "Fine Nova - Daily Instagram Marketing Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Schedule Trigger (Daily 9AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "url": "https://finenova.com/api/marketing/next-product",
+        "options": {}
+      },
+      "name": "Fetch Next Queued Product",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={{$env.GEMINI_API_KEY}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"You are the chief copywriter for Fine Nova (finenova.com), a premier water purification brand in India.\\nWrite a high-converting Instagram caption for:\\nProduct: {{$json.name}} (SKU: {{$json.sku}}, Price: ₹{{$json.retailPrice}})\\nKey Features: {{$json.features.join(', ')}}\\nInclude hook, product benefits, discount code FINENOVA10 for 10% off, and 8 relevant hashtags like #WaterPurifier #FineNova #PureWater.\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "name": "Generate Caption with Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.cloudinary.com/v1_1/{{$env.CLOUDINARY_CLOUD_NAME}}/image/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "file",
+              "value": "={{$('Fetch Next Queued Product').item.json.imageUrl}}"
+            },
+            {
+              "name": "upload_preset",
+              "value": "finenova_instagram"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Upload / Optimize on Cloudinary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{$env.INSTAGRAM_BUSINESS_ACCOUNT_ID}}/media",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"image_url\": \"{{$json.secure_url}}\",\n  \"caption\": \"{{$('Generate Caption with Gemini').item.json.candidates[0].content.parts[0].text}}\",\n  \"access_token\": \"{{$env.META_ACCESS_TOKEN}}\"\n}",
+        "options": {}
+      },
+      "name": "Create Instagram Media Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "name": "Wait for Media Processing",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{$env.INSTAGRAM_BUSINESS_ACCOUNT_ID}}/media_publish",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"creation_id\": \"{{$('Create Instagram Media Container').item.json.id}}\",\n  \"access_token\": \"{{$env.META_ACCESS_TOKEN}}\"\n}",
+        "options": {}
+      },
+      "name": "Publish to Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1560, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://finenova.com/api/marketing/log-publish",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"productId\": \"{{$('Fetch Next Queued Product').item.json.id}}\",\n  \"sku\": \"{{$('Fetch Next Queued Product').item.json.sku}}\",\n  \"instagramPostId\": \"{{$json.id}}\",\n  \"status\": \"published\",\n  \"publishedAt\": \"{{new Date().toISOString()}}\"\n}",
+        "options": {}
+      },
+      "name": "Record Execution Log in Firestore",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 300]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (Daily 9AM)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Next Queued Product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Next Queued Product": {
+      "main": [
+        [
+          {
+            "node": "Generate Caption with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Caption with Gemini": {
+      "main": [
+        [
+          {
+            "node": "Upload / Optimize on Cloudinary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload / Optimize on Cloudinary": {
+      "main": [
+        [
+          {
+            "node": "Create Instagram Media Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Instagram Media Container": {
+      "main": [
+        [
+          {
+            "node": "Wait for Media Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Media Processing": {
+      "main": [
+        [
+          {
+            "node": "Publish to Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish to Instagram": {
+      "main": [
+        [
+          {
+            "node": "Record Execution Log in Firestore",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
