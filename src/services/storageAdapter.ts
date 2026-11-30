@@ -375,24 +375,42 @@ function setToStorage<T>(key: string, value: T): void {
 
 async function getFirestoreCollection<T>(name: string): Promise<T[]> {
   if (!isFirebaseConfigured || !db) return [];
-  const snapshot = await getDocs(collection(db, name));
-  return snapshot.docs.map((item) => item.data() as T);
+  try {
+    const snapshot = await getDocs(collection(db, name));
+    return snapshot.docs.map((item) => item.data() as T);
+  } catch (error) {
+    console.warn(`Unable to read Firestore collection "${name}"; using local data.`, error);
+    return [];
+  }
 }
 
 async function getFirestoreDocument<T>(name: string, id: string): Promise<T | null> {
   if (!isFirebaseConfigured || !db) return null;
-  const snapshot = await getDoc(doc(db, name, id));
-  return snapshot.exists() ? (snapshot.data() as T) : null;
+  try {
+    const snapshot = await getDoc(doc(db, name, id));
+    return snapshot.exists() ? (snapshot.data() as T) : null;
+  } catch (error) {
+    console.warn(`Unable to read Firestore document "${name}/${id}".`, error);
+    return null;
+  }
 }
 
 async function saveFirestoreDocument(name: string, id: string, data: object): Promise<void> {
   if (!isFirebaseConfigured || !db) return;
-  await setDoc(doc(db, name, id), data, { merge: true });
+  try {
+    await setDoc(doc(db, name, id), data, { merge: true });
+  } catch (error) {
+    console.warn(`Unable to save Firestore document "${name}/${id}".`, error);
+  }
 }
 
 async function deleteFirestoreDocument(name: string, id: string): Promise<void> {
   if (!isFirebaseConfigured || !db) return;
-  await deleteDoc(doc(db, name, id));
+  try {
+    await deleteDoc(doc(db, name, id));
+  } catch (error) {
+    console.warn(`Unable to delete Firestore document "${name}/${id}".`, error);
+  }
 }
 
 // Storage Adapter Class
@@ -402,8 +420,6 @@ export class StorageAdapter {
     if (isFirebaseConfigured) {
       const live = await getFirestoreCollection<Product>('products');
       if (live.length > 0) return live;
-      await Promise.all(SEEDED_PRODUCTS.map((product) => saveFirestoreDocument('products', product.id, product)));
-      return SEEDED_PRODUCTS;
     }
     const stored = getFromStorage<Product[]>(STORAGE_KEYS.PRODUCTS, []);
     if (!stored || stored.length === 0) {
@@ -454,8 +470,6 @@ export class StorageAdapter {
     if (isFirebaseConfigured) {
       const live = await getFirestoreCollection<Order>('orders');
       if (live.length > 0) return live;
-      await Promise.all(INITIAL_ORDERS.map((order) => saveFirestoreDocument('orders', order.id, order)));
-      return INITIAL_ORDERS;
     }
     const stored = getFromStorage<Order[]>(STORAGE_KEYS.ORDERS, []);
     if (!stored || stored.length === 0) {
@@ -532,8 +546,6 @@ export class StorageAdapter {
     if (isFirebaseConfigured) {
       const live = await getFirestoreCollection<UserProfile>('users');
       if (live.length > 0) return live;
-      await Promise.all(DEMO_USERS.map((user) => saveFirestoreDocument('users', user.id, user)));
-      return DEMO_USERS;
     }
     const stored = getFromStorage<UserProfile[]>(STORAGE_KEYS.USERS, []);
     if (!stored || stored.length === 0) {
@@ -591,8 +603,6 @@ export class StorageAdapter {
     if (isFirebaseConfigured) {
       const live = await getFirestoreCollection<ServiceBooking>('services');
       if (live.length > 0) return live;
-      await Promise.all(INITIAL_SERVICES.map((service) => saveFirestoreDocument('services', service.id, service)));
-      return INITIAL_SERVICES;
     }
     const stored = getFromStorage<ServiceBooking[]>(STORAGE_KEYS.SERVICES, []);
     if (!stored || stored.length === 0) {
@@ -668,8 +678,6 @@ export class StorageAdapter {
     if (isFirebaseConfigured) {
       const live = await getFirestoreCollection<NotificationItem>('notifications');
       if (live.length > 0) return live.filter((item) => item.userId === userId);
-      await Promise.all(INITIAL_NOTIFICATIONS.map((item) => saveFirestoreDocument('notifications', item.id, item)));
-      return INITIAL_NOTIFICATIONS.filter((item) => item.userId === userId);
     }
     const stored = getFromStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, []);
     if (!stored || stored.length === 0) {
@@ -731,8 +739,6 @@ export class StorageAdapter {
     if (isFirebaseConfigured) {
       const live = await getFirestoreCollection<MarketingPostLog>('marketing_logs');
       if (live.length > 0) return live;
-      await Promise.all(INITIAL_MARKETING_LOGS.map((item) => saveFirestoreDocument('marketing_logs', item.id, item)));
-      return INITIAL_MARKETING_LOGS;
     }
     const stored = getFromStorage<MarketingPostLog[]>(STORAGE_KEYS.MARKETING_LOGS, []);
     if (!stored || stored.length === 0) {

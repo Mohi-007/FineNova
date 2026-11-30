@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { ShieldCheck, CreditCard, Smartphone, Building2, CheckCircle2, Lock, AlertCircle, X, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { RazorpayService, PaymentVerificationResult } from '../../services/razorpayService';
+import {
+  isLiveRazorpayConfigured,
+  RAZORPAY_KEY,
+  RazorpayService,
+  PaymentVerificationResult,
+} from '../../services/razorpayService';
 
 interface RazorpayModalProps {
   isOpen: boolean;
@@ -56,6 +61,66 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
     setStep('otp');
   };
 
+  const handleStartRazorpayCheckout = async () => {
+    setErrorMsg('');
+    setIsSubmitting(true);
+
+    try {
+      const order = await RazorpayService.createOrder(amount, orderNumber);
+      if (!window.Razorpay) {
+        throw new Error('Razorpay Checkout did not load. Please refresh and try again.');
+      }
+
+      const checkout = new window.Razorpay({
+        key: RAZORPAY_KEY,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'Fine Nova',
+        description: `Order ${orderNumber}`,
+        order_id: order.id,
+        prefill: {
+          name: customerName,
+          email: customerEmail,
+          contact: customerPhone.replace(/\D/g, ''),
+        },
+        theme: { color: '#168AAD' },
+        handler: async (response: {
+          razorpay_payment_id: string;
+          razorpay_order_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            if (response.razorpay_order_id !== order.id) {
+              throw new Error('The payment response did not match this order.');
+            }
+            const verification = await RazorpayService.verifyPaymentSignature(
+              response.razorpay_payment_id,
+              response.razorpay_order_id,
+              response.razorpay_signature
+            );
+            onPaymentSuccess(verification);
+          } catch (error) {
+            setErrorMsg(error instanceof Error ? error.message : 'Payment verification failed.');
+            setStep('details');
+          }
+        },
+        modal: {
+          ondismiss: () => setIsSubmitting(false),
+        },
+      });
+
+      checkout.on('payment.failed', (event: { error?: { description?: string } }) => {
+        setErrorMsg(event.error?.description || 'Razorpay payment failed. Please try again.');
+        setIsSubmitting(false);
+      });
+      checkout.open();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Unable to start Razorpay Checkout.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (otp !== '123456') {
@@ -72,7 +137,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
 
       // 2. Simulate authentic payment ID & cryptographic hex signature
       const mockPaymentId = `pay_test_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`;
-      const mockSignature = `sig_${Date.now().toString(16)}_${Math.random().toString(16).substring(2, 10)}`;
+      const mockSignature = 'a'.repeat(64);
 
       // 3. Cryptographically verify signature
       const verification = await RazorpayService.verifyPaymentSignature(
@@ -220,6 +285,28 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
           ) : (
             /* Details Selection Screen */
             <div className="space-y-4">
+              {isLiveRazorpayConfigured ? (
+                <div className="py-6 text-center space-y-4">
+                  <div className="mx-auto w-12 h-12 rounded-full bg-water-50 dark:bg-water-950/40 text-water-600 dark:text-water-400 flex items-center justify-center">
+                    <CreditCard className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-charcoal-500 dark:text-white">Secure Razorpay Test Checkout</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      Card, UPI and netbanking details are entered securely in Razorpay Checkout.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleStartRazorpayCheckout}
+                    disabled={isSubmitting}
+                    className="w-full py-3 rounded-xl bg-water-500 hover:bg-water-600 disabled:opacity-60 text-white text-xs font-bold transition flex items-center justify-center gap-2"
+                  >
+                    {isSubmitting ? 'Connecting to Razorpay...' : `Continue to Razorpay · ₹${amount.toLocaleString('en-IN')}`}
+                  </button>
+                </div>
+              ) : (
+                <>
               {/* Payment Method Tabs */}
               <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-navy-800">
                 <button
@@ -384,6 +471,8 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                     <span>Proceed to Test NetBanking</span>
                   </button>
                 </form>
+              )}
+                </>
               )}
             </div>
           )}

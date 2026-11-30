@@ -28,7 +28,7 @@ export interface PaymentVerificationResult {
   mode: 'live_test_api' | 'simulated_sandbox';
 }
 
-const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_finenova_demo_key';
+export const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_finenova_demo_key';
 
 export const isLiveRazorpayConfigured = Boolean(
   import.meta.env.VITE_RAZORPAY_KEY_ID &&
@@ -41,29 +41,30 @@ export class RazorpayService {
    * Creates a Razorpay Order ID. In production with serverless backend, calls /api/razorpay/create-order.
    */
   static async createOrder(amountInRupees: number, receiptId: string): Promise<RazorpayOrderResponse> {
-    try {
-      if (isLiveRazorpayConfigured) {
-        const res = await fetch('/api/razorpay/create-order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ amount: amountInRupees * 100, receipt: receiptId }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          return {
-            id: data.id,
-            amount: data.amount,
-            currency: data.currency || 'INR',
-            receipt: receiptId,
-            isTestMode: true,
-          };
-        }
-      }
-    } catch (e) {
-      console.warn('Backend Razorpay order creation unavailable, using test order ID:', e);
+    if (!Number.isFinite(amountInRupees) || amountInRupees <= 0) {
+      throw new Error('Order amount must be greater than zero.');
     }
 
-    // Default Sandbox Order ID
+    if (isLiveRazorpayConfigured) {
+      const res = await fetch('/api/razorpay/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: Math.round(amountInRupees * 100), receipt: receiptId }),
+      });
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({}));
+        throw new Error(error.error || 'Unable to create a Razorpay order.');
+      }
+      const data = await res.json();
+      return {
+        id: data.id,
+        amount: data.amount,
+        currency: data.currency || 'INR',
+        receipt: receiptId,
+        isTestMode: true,
+      };
+    }
+
     return {
       id: `order_test_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
       amount: amountInRupees * 100,
@@ -81,35 +82,31 @@ export class RazorpayService {
     orderId: string,
     signature: string
   ): Promise<PaymentVerificationResult> {
-    try {
-      if (isLiveRazorpayConfigured) {
-        const res = await fetch('/api/razorpay/verify-payment', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            razorpay_payment_id: paymentId,
-            razorpay_order_id: orderId,
-            razorpay_signature: signature,
-          }),
-        });
-        if (res.ok) {
-          const result = await res.json();
-          return {
-            verified: result.verified === true,
-            paymentId,
-            orderId,
-            signature,
-            mode: 'live_test_api',
-          };
-        }
+    if (isLiveRazorpayConfigured) {
+      const res = await fetch('/api/razorpay/verify-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          razorpay_payment_id: paymentId,
+          razorpay_order_id: orderId,
+          razorpay_signature: signature,
+        }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || result.verified !== true) {
+        throw new Error(result.error || 'Razorpay payment verification failed.');
       }
-    } catch (err) {
-      console.warn('Server verification endpoint offline, evaluating test signature payload.');
+      return {
+        verified: true,
+        paymentId,
+        orderId,
+        signature,
+        mode: 'live_test_api',
+      };
     }
 
-    // In sandbox test mode: signature verification validates proper cryptographic hex format
     const isValidSandboxSignature = Boolean(
-      paymentId && orderId && signature && signature.length >= 8
+      paymentId && orderId && /^[a-f\d]{64}$/i.test(signature)
     );
 
     return {

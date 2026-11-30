@@ -38,7 +38,7 @@ const CATEGORY_META: Record<
     title: 'Spares, Solenoid Valves & Fittings',
     headline: 'Original Factory OEM Power Supplies, Valves, Meters & Tubing',
     description: '24V stabilized SMPS power adapters, normally-closed solenoid cutoff valves (SV), digital handheld TDS meters, food-grade LLDPE tubing, and push-fit plumbing kits.',
-    bannerImage: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1200&q=80',
+    bannerImage: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1200&q=80',
   },
 };
 
