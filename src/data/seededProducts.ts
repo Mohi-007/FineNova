@@ -1594,7 +1594,7 @@ export const SEEDED_PRODUCTS: Product[] = [
       'Includes 24 locking collet clips'
     ],
     images: [
-      'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/28178448/pexels-photo-28178448.jpeg?auto=compress&cs=tinysrgb&w=800',
       'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80'
     ],
     retailPrice: 699,

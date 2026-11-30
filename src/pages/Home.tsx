@@ -67,7 +67,7 @@ export const Home: React.FC = () => {
       name: 'Spares & Fittings',
       slug: 'spares',
       description: 'SMPS adapters, SV valves & push fittings',
-      image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
+      image: 'https://images.pexels.com/photos/28178448/pexels-photo-28178448.jpeg?auto=compress&cs=tinysrgb&w=600',
       badge: '11 Models',
     },
   ];
